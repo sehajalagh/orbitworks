@@ -1,0 +1,743 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orbitworks IMS Process Flow</title>
+<style>
+:root {
+  --bg: #f4f7f8;
+  --paper: #ffffff;
+  --ink: #15242d;
+  --muted: #61737d;
+  --line: #d5e0e4;
+  --deep: #0d2b3a;
+  --blue: #28617d;
+  --teal: #2c7d73;
+  --green: #4f865f;
+  --amber: #d29328;
+  --red: #b55749;
+  --shadow: 0 16px 44px rgba(13, 43, 58, .12);
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  letter-spacing: 0;
+  overflow-x: hidden;
+}
+button, input { font: inherit; }
+.shell { min-height: 100vh; display: grid; grid-template-rows: auto 1fr; }
+.topbar {
+  background: var(--deep);
+  color: white;
+  padding: 18px 22px 16px;
+  border-bottom: 4px solid #194b5a;
+}
+.toprow {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 18px;
+}
+h1 {
+  margin: 0;
+  font-size: clamp(22px, 3vw, 34px);
+  line-height: 1.05;
+  font-weight: 780;
+}
+.subtitle {
+  max-width: 920px;
+  margin: 7px 0 0;
+  color: #c8dbe1;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.controls {
+  margin-top: 16px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.search {
+  width: min(420px, 100%);
+  border: 1px solid rgba(255,255,255,.22);
+  background: rgba(255,255,255,.95);
+  color: var(--ink);
+  border-radius: 8px;
+  padding: 10px 12px;
+  outline: none;
+}
+.ghost {
+  border: 1px solid rgba(255,255,255,.25);
+  background: rgba(255,255,255,.08);
+  color: white;
+  border-radius: 8px;
+  padding: 9px 12px;
+  cursor: pointer;
+}
+.ghost:hover { background: rgba(255,255,255,.16); }
+.metrics {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.metric {
+  min-width: 108px;
+  padding: 9px 11px;
+  border: 1px solid rgba(255,255,255,.18);
+  background: rgba(255,255,255,.08);
+  border-radius: 8px;
+}
+.metric strong { display: block; font-size: 21px; line-height: 1; }
+.metric span { display: block; margin-top: 4px; color: #c8dbe1; font-size: 11px; }
+.content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 330px;
+  gap: 16px;
+  padding: 18px;
+  min-width: 0;
+}
+.main {
+  min-width: 0;
+  display: grid;
+  gap: 16px;
+}
+.panel {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.panel-head {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--line);
+  background: #fbfdfe;
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  align-items: center;
+}
+.panel-head h2 { margin: 0; font-size: 17px; }
+.panel-head p { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
+.legend {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+  color: var(--muted);
+  font-size: 12px;
+}
+.dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; margin-right: 4px; vertical-align: middle; }
+.flow-wrap {
+  position: relative;
+  padding: 18px 18px 20px;
+  overflow-x: auto;
+}
+.flow-board {
+  position: relative;
+  min-width: 940px;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(160px, 1fr));
+  gap: 10px;
+  align-items: start;
+}
+.edge-layer {
+  position: absolute;
+  inset: 0;
+  min-width: 940px;
+  pointer-events: none;
+  z-index: 0;
+}
+.stage-col {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 10px;
+  align-content: start;
+}
+.stage-title {
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  border: 1px solid var(--line);
+  background: #edf4f6;
+  color: #31505c;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+.hlp-card {
+  border: 1px solid var(--line);
+  background: #fff;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 8px 22px rgba(13, 43, 58, .08);
+}
+.hlp-card.selected { border-color: var(--teal); box-shadow: 0 0 0 3px rgba(44,125,115,.16), 0 12px 26px rgba(13,43,58,.1); }
+.hlp-card.hidden { display: none; }
+.hlp-main {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  padding: 12px;
+  cursor: pointer;
+}
+.card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+.id { color: var(--muted); font-size: 11px; font-weight: 800; }
+.status {
+  white-space: nowrap;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 3px 7px;
+  font-size: 10px;
+  font-weight: 780;
+}
+.status.not-started { background: #edf1f3; color: #4e626b; }
+.status.in-progress { background: #fff0cc; color: #744900; border-color: #e9c66f; }
+.status.complete { background: #e4f3e8; color: #235f34; border-color: #b8dcbf; }
+.status.at-risk, .status.blocked { background: #fae6e2; color: #8c3025; border-color: #e2aaa1; }
+.hlp-title {
+  margin-top: 7px;
+  font-size: 15px;
+  line-height: 1.25;
+  font-weight: 780;
+}
+.mini {
+  margin-top: 8px;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.bar-track {
+  height: 6px;
+  margin-top: 9px;
+  background: #e9f0f2;
+  border-radius: 999px;
+  overflow: hidden;
+}
+.bar-fill { height: 100%; background: var(--teal); width: 0; }
+.expand-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-top: 1px solid #edf2f4;
+  padding: 8px 10px;
+  background: #fbfdfe;
+}
+.plus {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: white;
+  color: var(--deep);
+  font-size: 19px;
+  line-height: 1;
+  cursor: pointer;
+}
+.plus:hover { border-color: var(--teal); color: var(--teal); }
+.expand-label { color: var(--muted); font-size: 11px; }
+.llp-list {
+  display: none;
+  padding: 0 10px 10px 10px;
+  background: #fbfdfe;
+}
+.hlp-card.open .llp-list { display: grid; gap: 7px; }
+.hlp-card.open .plus { color: var(--teal); border-color: var(--teal); }
+.llp {
+  display: grid;
+  grid-template-columns: 22px 1fr auto;
+  gap: 8px;
+  align-items: start;
+  border: 1px solid #e1e9ed;
+  background: white;
+  border-radius: 8px;
+  padding: 8px;
+}
+.llp-index {
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #edf4f6;
+  color: #31505c;
+  font-size: 10px;
+  font-weight: 800;
+}
+.llp strong { display: block; font-size: 12px; line-height: 1.25; }
+.llp span { display: block; margin-top: 3px; color: var(--muted); font-size: 11px; line-height: 1.35; }
+.info {
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #cbd9df;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--blue);
+  font-size: 12px;
+  font-weight: 850;
+  cursor: pointer;
+}
+.info:hover { background: #edf7f7; border-color: var(--teal); color: var(--teal); }
+.timeline-strip { padding: 14px 16px 18px; overflow-x: auto; }
+.strip-inner { min-width: 980px; display: grid; gap: 9px; }
+.scale {
+  display: grid;
+  grid-template-columns: 170px repeat(var(--month-count), 1fr);
+  color: var(--muted);
+  font-size: 11px;
+}
+.scale div { text-align: center; border-left: 1px solid var(--line); padding-bottom: 5px; }
+.scale div:first-child { border-left: 0; text-align: left; }
+.time-line {
+  display: grid;
+  grid-template-columns: 170px 1fr;
+  align-items: center;
+}
+.time-label { font-size: 12px; font-weight: 760; padding-right: 10px; }
+.time-lane {
+  position: relative;
+  height: 18px;
+  border-radius: 999px;
+  background: repeating-linear-gradient(90deg, #f3f7f8 0, #f3f7f8 calc(100% / var(--month-count) - 1px), #dce6ea calc(100% / var(--month-count) - 1px), #dce6ea calc(100% / var(--month-count)));
+}
+.time-bar {
+  position: absolute;
+  top: 4px;
+  height: 10px;
+  min-width: 10px;
+  border-radius: 999px;
+  background: var(--blue);
+}
+.side {
+  position: sticky;
+  top: 18px;
+  align-self: start;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.side-body { padding: 16px; }
+.eyebrow { color: var(--muted); font-size: 11px; font-weight: 800; text-transform: uppercase; }
+.side h2 { margin: 5px 0 8px; font-size: 20px; line-height: 1.15; }
+.side p { margin: 8px 0; color: #40545d; font-size: 13px; line-height: 1.45; }
+.side dl { display: grid; grid-template-columns: 94px 1fr; gap: 7px 10px; margin: 14px 0 0; font-size: 12px; }
+.side dt { color: var(--muted); }
+.side dd { margin: 0; font-weight: 680; }
+.next-box {
+  margin-top: 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px;
+  background: #fbfdfe;
+}
+.next-box h3 { margin: 0 0 7px; font-size: 12px; text-transform: uppercase; color: var(--muted); }
+.next-list { margin: 0; padding-left: 18px; color: #40545d; font-size: 12px; line-height: 1.45; }
+.modal {
+  position: fixed;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(8, 25, 34, .45);
+  z-index: 20;
+}
+.modal.open { display: flex; }
+.modal-card {
+  width: min(560px, 100%);
+  background: white;
+  border-radius: 8px;
+  box-shadow: 0 24px 60px rgba(0,0,0,.24);
+  border: 1px solid var(--line);
+}
+.modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.modal-head h2 { margin: 0; font-size: 18px; }
+.close {
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--line);
+  background: white;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.modal-body { padding: 16px; color: #40545d; line-height: 1.5; }
+.modal-body strong { color: var(--ink); }
+@media (max-width: 1100px) {
+  .content { grid-template-columns: 1fr; }
+  .side { position: static; }
+}
+@media (max-width: 760px) {
+  .toprow { display: grid; }
+  .metrics { justify-content: flex-start; }
+  .content { padding: 12px; }
+  .panel-head { display: grid; }
+  .flow-board, .edge-layer { min-width: 940px; }
+}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="topbar">
+    <div class="toprow">
+      <div>
+        <h1>Orbitworks IMS Process Flow</h1>
+        <p class="subtitle">A lean view of the project sequence: what happens first, what depends on what, and which lower-level actions sit inside each major step.</p>
+      </div>
+      <div class="metrics" id="metrics"></div>
+    </div>
+    <div class="controls">
+      <input id="search" class="search" type="search" placeholder="Search a step, owner, milestone, or LLP">
+      <button class="ghost" id="expandAll">Expand all LLPs</button>
+      <button class="ghost" id="collapseAll">Collapse all</button>
+    </div>
+  </header>
+  <main class="content">
+    <section class="main">
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>Process Flow</h2>
+            <p>Follow the arrows. Click a major step to inspect it; click + to see the low-level work inside it.</p>
+          </div>
+          <div class="legend">
+            <span><i class="dot" style="background: var(--teal)"></i>selected</span>
+            <span><i class="dot" style="background: var(--blue)"></i>dependency</span>
+            <span><i class="dot" style="background: var(--amber)"></i>in progress</span>
+          </div>
+        </div>
+        <div class="flow-wrap" id="flowWrap">
+          <svg class="edge-layer" id="edgeLayer"></svg>
+          <div class="flow-board" id="flowBoard"></div>
+        </div>
+      </section>
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>Compact Timeline</h2>
+            <p>Major-step timing only, so the schedule is easy to scan.</p>
+          </div>
+        </div>
+        <div class="timeline-strip">
+          <div class="strip-inner" id="timeline"></div>
+        </div>
+      </section>
+    </section>
+    <aside class="side" id="side"></aside>
+  </main>
+</div>
+<div class="modal" id="modal" aria-hidden="true">
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-head">
+      <h2 id="modalTitle"></h2>
+      <button class="close" id="closeModal" aria-label="Close">x</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+<script>
+const DATA = {"hlps": [{"id": "HLP-01", "title": "IMS Foundation & Governance", "rationale": "Establishing governance, gathering source materials, and drafting the IMS charter to ensure organizational alignment and foundational project structure.", "owner": "Manny", "support": "Sehaj, Yaya, Raul, Mary", "start": "2026-05-25", "finish": "2026-06-12", "status": "In Progress", "priority": "Critical", "milestone": "IMS charter, cadence, and reference pack agreed", "outputs": "IMS charter, weekly cadence, source pack, draft policy/mission/objectives list", "progress": 0.15}, {"id": "HLP-02", "title": "IMS Policy, Objectives & Leadership Alignment", "rationale": "Finalize the top-level IMS policy, mission statement, quality objectives, and leadership responsibilities so the framework has clear executive ownership.", "owner": "Manny", "support": "Sehaj, Quality, Leadership", "start": "2026-06-01", "finish": "2026-06-26", "status": "In Progress", "priority": "Critical", "milestone": "IMS policy/objectives pack ready for leadership review", "outputs": "Policy, mission statement, quality objectives, interested-party summary, leadership responsibilities", "progress": 0}, {"id": "HLP-03", "title": "IMS Scope, Domains & Certification Boundary", "rationale": "Define what the organization is, what domains exist, and what is in/out of first AS9100 scope.", "owner": "Manny", "support": "Sehaj, Domain owners, Yaya", "start": "2026-06-01", "finish": "2026-06-26", "status": "Not Started", "priority": "Critical", "milestone": "Official IMS domain taxonomy and AS9100 scope proposal", "outputs": "Domain model, owner map, exclusions/rationale, updated interaction matrix", "progress": 0}, {"id": "HLP-04", "title": "Templates & Document Hierarchy", "rationale": "Prepare the templates before stakeholder outreach so domain owners receive structured homework.", "owner": "Manny", "support": "Sehaj, Quality, Yaya", "start": "2026-06-01", "finish": "2026-06-26", "status": "Not Started", "priority": "Critical", "milestone": "Template pack ready for June socialization", "outputs": "Turtle diagram, SOP, swimlane, KPI card, MR deck, audit checklist templates", "progress": 0}, {"id": "HLP-05", "title": "AS9100 & ISO 10007 Requirements Map", "rationale": "Create the master evidence map that lets OW drive the audit conversation.", "owner": "Quality / Manny", "support": "Sehaj, Process owners, CM owner", "start": "2026-06-08", "finish": "2026-07-17", "status": "Not Started", "priority": "Critical", "milestone": "Clause-to-process map v1 complete", "outputs": "AS9100 clause map, CM plan outline, evidence register, gap log", "progress": 0}, {"id": "HLP-06", "title": "Industrial Ops Pilot Package", "rationale": "Use AIT/Quality/Manufacturing/Test/Supply Chain as the bottom-up pilot before scaling.", "owner": "Yaya / Manny", "support": "Sehaj, AIT, Quality, Manufacturing Eng, Test Eng, Supply Chain", "start": "2026-06-15", "finish": "2026-07-24", "status": "Not Started", "priority": "High", "milestone": "Industrial Ops pilot package approved for rollout reference", "outputs": "Pilot turtle diagrams, key process list, first controlled docs, lessons learned", "progress": 0}, {"id": "HLP-07", "title": "IMS Socialization & Domain Owner Rollout", "rationale": "Socialize by end of June, then run July domain-owner kickoff and two-week domain definition sprint.", "owner": "Manny", "support": "Sehaj, Mary, domain owners", "start": "2026-06-29", "finish": "2026-08-14", "status": "Not Started", "priority": "Critical", "milestone": "All domain turtle diagrams reviewed and approved", "outputs": "Kickoff deck, completed turtle diagrams, owner/process owner register", "progress": 0}, {"id": "HLP-08", "title": "Process, SOP & Evidence Buildout", "rationale": "Give domains six to eight weeks to define key processes and controlled evidence.", "owner": "Domain Owners", "support": "Manny, Sehaj, Quality, process owners", "start": "2026-07-20", "finish": "2026-09-30", "status": "Not Started", "priority": "Critical", "milestone": "Priority process flows/SOPs released or queued in Arena", "outputs": "Controlled SOPs, process flows, evidence paths, Confluence how-tos", "progress": 0}, {"id": "HLP-09", "title": "KPI & Management Review MVP", "rationale": "Define actionable domain health checks and run a first deliberately imperfect management review.", "owner": "Manny / Domain Owners", "support": "Sehaj, IT/Data Team, Finance, Quality", "start": "2026-08-03", "finish": "2026-10-09", "status": "Not Started", "priority": "High", "milestone": "First management review demo completed", "outputs": "KPI cards, manual/system data sources, MR deck, placeholder dashboard", "progress": 0}, {"id": "HLP-10", "title": "Q4 Stabilization, Gap Audit & AS9100 Certification", "rationale": "Use Q4 to stabilize, Q1 2027 for gut/gap audit, and Q2 2027 for certification.", "owner": "Manny / Quality", "support": "Sehaj, Leadership, certification body, all domain owners", "start": "2026-10-01", "finish": "2027-06-30", "status": "Not Started", "priority": "Critical", "milestone": "AS9100 certification audit completed", "outputs": "Q4 closure, internal audit, management reviews, corrective actions, certification audit package", "progress": 0}], "tasks": [{"id": "1.1", "hlpId": "HLP-01", "phase": "Governance", "title": "Confirm IMS foundation intent", "activity": "Document the IMS governance intent, source-material needs, and project structure without making the rollout about naming.", "owner": "Manny", "support": "Sehaj", "dependency": "", "start": "2026-05-25", "finish": "2026-05-29", "status": "In Progress", "priority": "Critical", "deliverable": "IMS foundation decision note"}, {"id": "1.2", "hlpId": "HLP-01", "phase": "Governance", "title": "Set weekly working cadence", "activity": "Ask Mary to schedule a one-hour weekly cadence beginning the first week of June with optional ad hoc working sessions.", "owner": "Manny", "support": "Sehaj, Mary", "dependency": "1.1", "start": "2026-05-25", "finish": "2026-06-05", "status": "In Progress", "priority": "High", "deliverable": "Recurring meeting series"}, {"id": "1.3", "hlpId": "HLP-01", "phase": "Inputs", "title": "Collect 100/QS materials", "activity": "Ask Yaya to send 100 documentation and gather current QS documents, existing SOP templates, and industrial ops drafts.", "owner": "Manny", "support": "Sehaj, Yaya", "dependency": "", "start": "2026-05-25", "finish": "2026-06-05", "status": "In Progress", "priority": "Critical", "deliverable": "Source document folder"}, {"id": "1.4", "hlpId": "HLP-01", "phase": "Inputs", "title": "Build source register", "activity": "Create a controlled register of documents used for the IMS plan: AS9100D, ISO 10007, policy, manual, QMS export, interaction matrix, and working-session notes.", "owner": "Manny", "support": "Sehaj, Quality", "dependency": "1.3", "start": "2026-05-29", "finish": "2026-06-08", "status": "Not Started", "priority": "High", "deliverable": "IMS source register"}, {"id": "1.5", "hlpId": "HLP-01", "phase": "Framework", "title": "Draft IMS charter", "activity": "Define objective, scope principle, governance, accountabilities, certification target, and first rollout milestones.", "owner": "Manny", "support": "Sehaj, Raul", "dependency": "1.1,1.3", "start": "2026-06-01", "finish": "2026-06-10", "status": "Not Started", "priority": "Critical", "deliverable": "IMS charter v0.1"}, {"id": "1.6", "hlpId": "HLP-01", "phase": "Leadership", "title": "Review charter with Manny/Raul", "activity": "Review and agree direction before broader socialization; capture open decisions and owners.", "owner": "Manny", "support": "Sehaj, Raul", "dependency": "1.5", "start": "2026-06-10", "finish": "2026-06-12", "status": "Not Started", "priority": "Critical", "deliverable": "Approved IMS charter direction"}, {"id": "2.1", "hlpId": "HLP-02", "phase": "Policy", "title": "Review existing OW Quality Policy", "activity": "Review current Quality Policy language and identify additions needed for IMS framing, AS9100 alignment, and organization-wide ownership.", "owner": "Manny", "support": "Sehaj, Quality", "dependency": "", "start": "2026-06-01", "finish": "2026-06-05", "status": "In Progress", "priority": "Critical", "deliverable": "Quality Policy review comments"}, {"id": "2.2", "hlpId": "HLP-02", "phase": "Policy", "title": "Draft IMS policy statement", "activity": "Draft a concise IMS policy statement that can sit above the Quality Policy and explain the broader operating-system intent.", "owner": "Manny", "support": "Sehaj", "dependency": "2.1", "start": "2026-06-04", "finish": "2026-06-12", "status": "Not Started", "priority": "Critical", "deliverable": "IMS policy statement v0.1"}, {"id": "2.3", "hlpId": "HLP-02", "phase": "Objectives", "title": "Define measurable IMS / quality objectives", "activity": "Draft SMART objectives tied to customer satisfaction, on-time delivery, product conformity, process release, audit readiness, and continual improvement.", "owner": "Manny", "support": "Sehaj, Quality", "dependency": "2.1", "start": "2026-06-08", "finish": "2026-06-17", "status": "Not Started", "priority": "Critical", "deliverable": "Quality objectives register"}, {"id": "2.4", "hlpId": "HLP-02", "phase": "Context", "title": "Define interested parties and needs", "activity": "Document relevant interested parties: customers, regulators, suppliers, Loft, employees, leadership, KEZAD/UAE stakeholders, and certification body.", "owner": "Manny", "support": "Sehaj, Quality", "dependency": "2.2", "start": "2026-06-10", "finish": "2026-06-19", "status": "Not Started", "priority": "High", "deliverable": "Interested-party needs summary"}, {"id": "2.5", "hlpId": "HLP-02", "phase": "Leadership", "title": "Define IMS roles and authority", "activity": "Clarify leadership accountability, domain-owner responsibilities, process-owner duties, approval authority, and escalation routes.", "owner": "Manny", "support": "Sehaj, Domain owners", "dependency": "2.3,2.4", "start": "2026-06-15", "finish": "2026-06-24", "status": "Not Started", "priority": "Critical", "deliverable": "IMS roles/responsibilities matrix"}, {"id": "2.6", "hlpId": "HLP-02", "phase": "Review", "title": "Prepare leadership alignment package", "activity": "Compile policy, mission statement, objectives, interested parties, scope assumptions, and governance decisions for leadership review.", "owner": "Manny", "support": "Sehaj", "dependency": "2.2,2.3,2.4,2.5", "start": "2026-06-22", "finish": "2026-06-26", "status": "Not Started", "priority": "Critical", "deliverable": "Leadership review package"}, {"id": "3.1", "hlpId": "HLP-03", "phase": "Scope", "title": "Define first-pass IMS domains", "activity": "Consolidate candidate domains from IMS framework and matrix: Program/CM, Solutions Eng, Industrial Ops, Quality, Infrastructure, SatOps, BD, Marketing, People, Finance, IT, Loft interfaces.", "owner": "Manny", "support": "Sehaj, Manny/Yaya", "dependency": "", "start": "2026-06-01", "finish": "2026-06-07", "status": "Not Started", "priority": "Critical", "deliverable": "IMS domain list v0.1"}, {"id": "3.2", "hlpId": "HLP-03", "phase": "Scope", "title": "Split Industrial Ops where needed", "activity": "Decide whether Production, Planning, Facilities, Procurement, Inventory, Logistics, Manufacturing Eng, Test Eng, MGSE/EGSE, EHS are subdomains or processes.", "owner": "Manny", "support": "Sehaj, Yaya/Industrial Ops", "dependency": "", "start": "2026-06-08", "finish": "2026-06-14", "status": "Not Started", "priority": "High", "deliverable": "Industrial Ops domain breakdown"}, {"id": "3.3", "hlpId": "HLP-03", "phase": "Ownership", "title": "Assign domain owners", "activity": "Draft accountable domain owner and delegated process owner model; note where one person owns multiple domains.", "owner": "Manny", "support": "Sehaj, Manny", "dependency": "", "start": "2026-06-08", "finish": "2026-06-19", "status": "Not Started", "priority": "Critical", "deliverable": "Owner/process-owner register"}, {"id": "3.4", "hlpId": "HLP-03", "phase": "Certification", "title": "Define first AS9100 scope", "activity": "Propose what is in first certification boundary and what is excluded/deferred with rationale, especially immature engineering/software areas.", "owner": "Manny", "support": "Sehaj, Quality/Manny", "dependency": "", "start": "2026-06-15", "finish": "2026-06-24", "status": "Not Started", "priority": "Critical", "deliverable": "AS9100 scope proposal"}, {"id": "3.5", "hlpId": "HLP-03", "phase": "Interfaces", "title": "Normalize interaction matrix", "activity": "Convert current interaction matrix into official domain-to-domain inputs/outputs, using simplified sheet as base and Ind Ops sheet as detailed pilot.", "owner": "Manny", "support": "Sehaj, Domain SMEs", "dependency": "", "start": "2026-06-15", "finish": "2026-06-26", "status": "Not Started", "priority": "High", "deliverable": "Interaction matrix v1"}, {"id": "3.6", "hlpId": "HLP-03", "phase": "Approval", "title": "Review scope/domain model", "activity": "Review with Manny/Raul before end-June socialization and freeze v1 for rollout.", "owner": "Manny", "support": "Sehaj, Manny/Raul", "dependency": "", "start": "2026-06-24", "finish": "2026-06-26", "status": "Not Started", "priority": "Critical", "deliverable": "Approved domain model v1"}, {"id": "4.1", "hlpId": "HLP-04", "phase": "Template", "title": "Create turtle diagram template", "activity": "Include domain purpose, owner, process owners, inputs, outputs, who, tools, key processes, supporting docs, KPIs, interfaces, and AS9100 relevance.", "owner": "Manny", "support": "Sehaj, Quality", "dependency": "", "start": "2026-06-01", "finish": "2026-06-10", "status": "Not Started", "priority": "Critical", "deliverable": "Turtle diagram template"}, {"id": "4.2", "hlpId": "HLP-04", "phase": "Template", "title": "Create SOP template", "activity": "Use existing SOP template where available; add document owner, process owner, scope, procedure, records, KPIs, risks, approvals, revision history.", "owner": "Quality", "support": "Sehaj/Yaya", "dependency": "", "start": "2026-06-03", "finish": "2026-06-12", "status": "Not Started", "priority": "Critical", "deliverable": "SOP template"}, {"id": "4.3", "hlpId": "HLP-04", "phase": "Template", "title": "Create process flow/swimlane template", "activity": "Define standard swimlane notation for role, system, control point, record generated, and AS9100 evidence.", "owner": "Manny", "support": "Sehaj, Quality", "dependency": "4.2", "start": "2026-06-08", "finish": "2026-06-17", "status": "Not Started", "priority": "Critical", "deliverable": "Swimlane process template"}, {"id": "4.4", "hlpId": "HLP-04", "phase": "Template", "title": "Create KPI definition card", "activity": "Fields: KPI intent, domain, process, formula, source system/manual source, owner, refresh cadence, target, action trigger, audit evidence.", "owner": "Manny", "support": "Sehaj, IT/Quality", "dependency": "2.6", "start": "2026-06-15", "finish": "2026-06-22", "status": "Not Started", "priority": "High", "deliverable": "KPI card template"}, {"id": "4.5", "hlpId": "HLP-04", "phase": "Template", "title": "Create management review template", "activity": "Four-blocker style: KPI health, deltas, risks/opportunities, actions/owners/dates; include AS9100 management review input prompts.", "owner": "Manny", "support": "Sehaj, Quality", "dependency": "4.4", "start": "2026-06-17", "finish": "2026-06-24", "status": "Not Started", "priority": "High", "deliverable": "MR deck template"}, {"id": "4.6", "hlpId": "HLP-04", "phase": "Hierarchy", "title": "Define Arena vs Confluence rules", "activity": "Document which artifacts are configured in Arena versus controlled/live in Confluence, including links to latest revision.", "owner": "Manny", "support": "Sehaj, Quality/Yaya", "dependency": "4.2,4.3", "start": "2026-06-10", "finish": "2026-06-26", "status": "Not Started", "priority": "Critical", "deliverable": "Document hierarchy decision tree"}, {"id": "4.7", "hlpId": "HLP-04", "phase": "Package", "title": "Compile rollout template pack", "activity": "Create one folder/page containing all templates, examples, instructions, and completion expectations.", "owner": "Manny", "support": "Sehaj, Mary/Quality", "dependency": "4.1,4.2,4.3,4.4,4.5,4.6", "start": "2026-06-24", "finish": "2026-06-26", "status": "Not Started", "priority": "Critical", "deliverable": "Template pack v1"}, {"id": "5.1", "hlpId": "HLP-05", "phase": "AS9100", "title": "Create clause register", "activity": "List AS9100 clauses 4-10 with emphasis on operational clauses 8.1-8.7, performance evaluation 9, and improvement 10.", "owner": "Quality", "support": "Sehaj", "dependency": "", "start": "2026-06-08", "finish": "2026-06-14", "status": "Not Started", "priority": "Critical", "deliverable": "AS9100 clause register"}, {"id": "5.2", "hlpId": "HLP-05", "phase": "AS9100", "title": "Identify critical aerospace controls", "activity": "Highlight operational risk, configuration management, product safety, counterfeit parts, supplier control, traceability, release, NC/CAPA.", "owner": "Quality", "support": "Process owners", "dependency": "5.1", "start": "2026-06-12", "finish": "2026-06-19", "status": "Not Started", "priority": "Critical", "deliverable": "Critical controls list"}, {"id": "5.3", "hlpId": "HLP-05", "phase": "ISO 10007", "title": "Draft configuration management plan outline", "activity": "Use ISO 10007: responsibilities, disposition authority, CM planning, configuration identification, baselines, change control, status accounting, audits.", "owner": "CM/Quality", "support": "Sehaj", "dependency": "5.2", "start": "2026-06-15", "finish": "2026-06-26", "status": "Not Started", "priority": "Critical", "deliverable": "CM plan outline"}, {"id": "5.4", "hlpId": "HLP-05", "phase": "Mapping", "title": "Map clauses to domains", "activity": "For each clause, identify domain, process owner, process/procedure, evidence record, system of record, and readiness status.", "owner": "Quality", "support": "Domain owners", "dependency": "3.6,5.1", "start": "2026-06-22", "finish": "2026-07-10", "status": "Not Started", "priority": "Critical", "deliverable": "Clause-to-domain map v1"}, {"id": "5.5", "hlpId": "HLP-05", "phase": "Gap", "title": "Create IMS gap log", "activity": "Log missing processes, weak evidence, missing owners, missing records, and certification scope decisions.", "owner": "Quality", "support": "Sehaj", "dependency": "5.4", "start": "2026-07-06", "finish": "2026-07-17", "status": "Not Started", "priority": "Critical", "deliverable": "Gap log v1"}, {"id": "5.6", "hlpId": "HLP-05", "phase": "Audit", "title": "Define evidence sampling approach", "activity": "Define how an auditor will be shown records: Arena doc, Confluence how-to, Jira/ERP/MES record, manual spreadsheet, approval trail.", "owner": "Quality", "support": "IT/Domain owners", "dependency": "5.4,5.5", "start": "2026-07-10", "finish": "2026-07-17", "status": "Not Started", "priority": "High", "deliverable": "Evidence sampling playbook"}, {"id": "6.1", "hlpId": "HLP-06", "phase": "Pilot", "title": "Select pilot process families", "activity": "Choose pilot processes from AIT, Quality, Manufacturing Engineering, Test Engineering, Procurement, Inventory, Logistics, Facilities/EHS.", "owner": "Yaya", "support": "Sehaj", "dependency": "", "start": "2026-06-15", "finish": "2026-06-19", "status": "Not Started", "priority": "High", "deliverable": "Pilot scope list"}, {"id": "6.2", "hlpId": "HLP-06", "phase": "Pilot", "title": "Draft Ind Ops turtle diagrams", "activity": "Complete turtle diagrams for selected pilot domains/subdomains using real interfaces from the Ind Ops matrix.", "owner": "Yaya", "support": "Process owners", "dependency": "6.1,4.1", "start": "2026-06-22", "finish": "2026-07-03", "status": "Not Started", "priority": "Critical", "deliverable": "Pilot turtle diagrams"}, {"id": "6.3", "hlpId": "HLP-06", "phase": "Pilot", "title": "Identify key process list", "activity": "For each pilot domain, identify key processes, process owners, configured docs, supporting docs, and KPI candidates.", "owner": "Yaya", "support": "Sehaj/Quality", "dependency": "6.2", "start": "2026-07-01", "finish": "2026-07-10", "status": "Not Started", "priority": "Critical", "deliverable": "Pilot key process register"}, {"id": "6.4", "hlpId": "HLP-06", "phase": "Pilot", "title": "Draft first controlled process examples", "activity": "Prepare 2-3 example SOP/process flows that can serve as the model for other functions.", "owner": "Yaya", "support": "Quality", "dependency": "6.3,4.2,4.3", "start": "2026-07-06", "finish": "2026-07-17", "status": "Not Started", "priority": "Critical", "deliverable": "Example SOP/process flows"}, {"id": "6.5", "hlpId": "HLP-06", "phase": "Pilot", "title": "Validate Arena/Confluence split", "activity": "Test whether pilot artifacts fit the configured-vs-how-to hierarchy and adjust rules if too heavy.", "owner": "Manny", "support": "Sehaj, Yaya/Quality", "dependency": "6.4,4.6", "start": "2026-07-13", "finish": "2026-07-22", "status": "Not Started", "priority": "High", "deliverable": "Hierarchy lessons learned"}, {"id": "6.6", "hlpId": "HLP-06", "phase": "Pilot", "title": "Prepare pilot showcase", "activity": "Summarize pilot outcome for end-July approval and broader domain owner rollout.", "owner": "Manny", "support": "Sehaj, Yaya", "dependency": "6.2,6.3,6.4,6.5", "start": "2026-07-20", "finish": "2026-07-24", "status": "Not Started", "priority": "High", "deliverable": "Pilot showcase deck"}, {"id": "7.1", "hlpId": "HLP-07", "phase": "Socialization", "title": "Prepare end-June socialization deck", "activity": "Explain IMS purpose, why it matters, AS9100 target, domain model, timeline, templates, and expectations.", "owner": "Manny", "support": "Sehaj, Manny", "dependency": "1.6,3.6,4.7", "start": "2026-06-29", "finish": "2026-07-03", "status": "Not Started", "priority": "Critical", "deliverable": "Socialization deck"}, {"id": "7.2", "hlpId": "HLP-07", "phase": "Socialization", "title": "Run leadership/domain preview", "activity": "Preview framework with leadership and likely domain owners; collect friction points before formal kickoff.", "owner": "Manny", "support": "Sehaj, Manny/Raul", "dependency": "7.1", "start": "2026-07-06", "finish": "2026-07-10", "status": "Not Started", "priority": "High", "deliverable": "Preview feedback log"}, {"id": "7.3", "hlpId": "HLP-07", "phase": "Kickoff", "title": "Run July IMS kickoff", "activity": "Launch domain-owner assignment, explain templates, expectations, dates, and evidence requirements.", "owner": "Manny", "support": "Sehaj, Manny", "dependency": "7.2,6.6", "start": "2026-07-13", "finish": "2026-07-17", "status": "Not Started", "priority": "Critical", "deliverable": "IMS kickoff completed"}, {"id": "7.4", "hlpId": "HLP-07", "phase": "Sprint", "title": "Domain turtle diagram sprint", "activity": "Give owners two weeks to complete domain definition, inputs/outputs, key processes, tools, owners, and KPI candidates.", "owner": "Domain Owners", "support": "Sehaj/Quality", "dependency": "7.3", "start": "2026-07-20", "finish": "2026-07-31", "status": "Not Started", "priority": "Critical", "deliverable": "Completed domain templates"}, {"id": "7.5", "hlpId": "HLP-07", "phase": "Review", "title": "Review and challenge domain submissions", "activity": "Check completeness, interface consistency, realistic scope, owner clarity, and AS9100 relevance.", "owner": "Manny/Quality", "support": "Sehaj, Domain owners", "dependency": "7.4", "start": "2026-08-03", "finish": "2026-08-14", "status": "Not Started", "priority": "Critical", "deliverable": "Approved turtle diagrams"}, {"id": "7.6", "hlpId": "HLP-07", "phase": "Governance", "title": "Start check-off cadence", "activity": "Run weekly or biweekly progress checkpoints to prevent deprioritization and track blockers.", "owner": "Manny", "support": "Sehaj, Mary/Domain owners", "dependency": "7.3", "start": "2026-07-20", "finish": "2026-09-30", "status": "Not Started", "priority": "High", "deliverable": "Cadence tracker"}, {"id": "8.1", "hlpId": "HLP-08", "phase": "Planning", "title": "Build domain process registers", "activity": "Convert approved turtle diagrams into process registers with process owner, document type, system of record, AS9100 clause, and evidence.", "owner": "Domain Owners", "support": "Quality", "dependency": "7.5", "start": "2026-07-20", "finish": "2026-08-07", "status": "Not Started", "priority": "Critical", "deliverable": "Process registers"}, {"id": "8.2", "hlpId": "HLP-08", "phase": "Documentation", "title": "Draft priority process flows", "activity": "Draft swimlanes for the most audit-critical and business-critical processes first.", "owner": "Process Owners", "support": "Domain Owners", "dependency": "8.1,4.3", "start": "2026-08-03", "finish": "2026-08-28", "status": "Not Started", "priority": "Critical", "deliverable": "Priority process flows"}, {"id": "8.3", "hlpId": "HLP-08", "phase": "Documentation", "title": "Draft priority SOPs", "activity": "Write SOPs where narrative procedure is required; keep system-specific clicks in Confluence how-tos.", "owner": "Process Owners", "support": "Quality", "dependency": "8.1,4.2", "start": "2026-08-03", "finish": "2026-09-11", "status": "Not Started", "priority": "Critical", "deliverable": "Priority SOPs"}, {"id": "8.4", "hlpId": "HLP-08", "phase": "Evidence", "title": "Define records and retention", "activity": "For every process, define required records, record owner, system location, retention expectation, and audit sample path.", "owner": "Quality", "support": "Process Owners", "dependency": "8.2,8.3", "start": "2026-08-10", "finish": "2026-09-16", "status": "Not Started", "priority": "Critical", "deliverable": "Record/evidence register"}, {"id": "8.5", "hlpId": "HLP-08", "phase": "Confluence", "title": "Build supporting how-to pages", "activity": "Create lightweight how-to pages for tool-specific instructions, linked to controlled Arena docs.", "owner": "Process Owners", "support": "Sehaj/Quality", "dependency": "8.2,8.3,4.6", "start": "2026-08-17", "finish": "2026-09-23", "status": "Not Started", "priority": "High", "deliverable": "Confluence how-to library"}, {"id": "8.6", "hlpId": "HLP-08", "phase": "Release", "title": "Release or queue controlled docs", "activity": "Submit priority SOPs/process flows through Arena release workflow and track approvals.", "owner": "Document Owners", "support": "Quality", "dependency": "8.2,8.3", "start": "2026-08-24", "finish": "2026-09-30", "status": "Not Started", "priority": "Critical", "deliverable": "Released/queued controlled documents"}, {"id": "8.7", "hlpId": "HLP-08", "phase": "Gap", "title": "Update gap log and recovery plan", "activity": "Identify processes not released by September and assign Q4 closure dates.", "owner": "Manny/Quality", "support": "Sehaj, Domain Owners", "dependency": "8.6", "start": "2026-09-21", "finish": "2026-09-30", "status": "Not Started", "priority": "High", "deliverable": "Q4 gap recovery plan"}, {"id": "9.1", "hlpId": "HLP-09", "phase": "KPI", "title": "Define KPI selection rules", "activity": "Set rule: 2-3 leadership KPIs per domain, actionable, traceable, not vanity green-only metrics.", "owner": "Manny", "support": "Sehaj, Manny/Domain owners", "dependency": "4.4", "start": "2026-08-03", "finish": "2026-08-07", "status": "Not Started", "priority": "High", "deliverable": "KPI selection rules"}, {"id": "9.2", "hlpId": "HLP-09", "phase": "KPI", "title": "Collect KPI candidates from domains", "activity": "Use key processes and health-check questions to collect KPI candidates, source systems, manual/system calculation, owner, cadence.", "owner": "Domain Owners", "support": "Sehaj/IT", "dependency": "8.1,9.1", "start": "2026-08-10", "finish": "2026-08-28", "status": "Not Started", "priority": "Critical", "deliverable": "KPI candidate register"}, {"id": "9.3", "hlpId": "HLP-09", "phase": "Data", "title": "Classify manual vs system KPIs", "activity": "Identify which KPIs can be pulled from systems now, which need manual spreadsheet control, and which are future automation candidates.", "owner": "Manny/IT", "support": "Sehaj, Domain Owners", "dependency": "2.5,9.2", "start": "2026-08-24", "finish": "2026-09-04", "status": "Not Started", "priority": "Critical", "deliverable": "KPI data-source map"}, {"id": "9.4", "hlpId": "HLP-09", "phase": "Dashboard", "title": "Build placeholder dashboard structure", "activity": "Create Dashboard/dashboard skeleton with domain placeholders and available manual/system KPIs.", "owner": "IT/Dashboard Owner", "support": "Sehaj", "dependency": "9.3", "start": "2026-09-01", "finish": "2026-09-25", "status": "Not Started", "priority": "High", "deliverable": "Dashboard MVP skeleton"}, {"id": "9.5", "hlpId": "HLP-09", "phase": "MR", "title": "Prepare first management review deck", "activity": "Build first MR deck with domain health, KPI deltas, risks, opportunities, actions, and unresolved process gaps.", "owner": "Manny", "support": "Sehaj, Domain Owners", "dependency": "4.5,9.2", "start": "2026-09-14", "finish": "2026-10-02", "status": "Not Started", "priority": "Critical", "deliverable": "MR demo deck"}, {"id": "9.6", "hlpId": "HLP-09", "phase": "MR", "title": "Run first mediocre demo", "activity": "Hold the first imperfect management review to establish cadence and expose gaps without waiting for perfection.", "owner": "Manny/Manny", "support": "Sehaj, Leadership/Domain owners", "dependency": "9.4,9.5", "start": "2026-10-05", "finish": "2026-10-09", "status": "Not Started", "priority": "Critical", "deliverable": "First MR completed"}, {"id": "10.1", "hlpId": "HLP-10", "phase": "Q4", "title": "Run Q4 closure sprints", "activity": "Use Q4 to close unreleased processes, missing evidence, weak KPIs, and domain-owner action items.", "owner": "Domain Owners", "support": "Sehaj/Quality", "dependency": "8.7,9.6", "start": "2026-10-01", "finish": "2026-12-18", "status": "Not Started", "priority": "Critical", "deliverable": "Q4 closure tracker"}, {"id": "10.2", "hlpId": "HLP-10", "phase": "Audit", "title": "Launch internal audit program", "activity": "Create audit schedule, trained auditors, checklists, sampled evidence, findings, and corrective action log.", "owner": "Quality", "support": "Domain SMEs", "dependency": "5.6,8.6", "start": "2026-10-12", "finish": "2026-12-18", "status": "Not Started", "priority": "Critical", "deliverable": "Internal audit results"}, {"id": "10.3", "hlpId": "HLP-10", "phase": "MR", "title": "Run formal Q4 management review", "activity": "Use actual KPI/evidence maturity to review customer satisfaction, process performance, NC/CAPA, supplier performance, resources, risks, and actions.", "owner": "Manny/Leadership", "support": "Sehaj/Quality", "dependency": "9.6,10.1", "start": "2026-12-07", "finish": "2026-12-18", "status": "Not Started", "priority": "Critical", "deliverable": "Q4 MR record"}, {"id": "10.4", "hlpId": "HLP-10", "phase": "Readiness", "title": "Select external pre-assessment partner", "activity": "Identify certification body or external auditor for Q1 2027 gap/gut audit; confirm scope and timing.", "owner": "Manny/Quality", "support": "Procurement/Sehaj", "dependency": "10.2", "start": "2026-12-01", "finish": "2027-01-15", "status": "Not Started", "priority": "High", "deliverable": "Pre-assessment partner selected"}, {"id": "10.5", "hlpId": "HLP-10", "phase": "Readiness", "title": "Conduct Q1 2027 gap/gut audit", "activity": "Run external readiness assessment against agreed AS9100 scope and evidence map.", "owner": "Quality", "support": "External auditor/domain owners", "dependency": "10.4,10.2", "start": "2027-01-16", "finish": "2027-02-28", "status": "Not Started", "priority": "Critical", "deliverable": "Gap audit report"}, {"id": "10.6", "hlpId": "HLP-10", "phase": "CAPA", "title": "Close pre-assessment findings", "activity": "Triage findings, assign owners, complete root cause/corrective actions, and verify effectiveness.", "owner": "Quality", "support": "Domain Owners", "dependency": "10.5", "start": "2027-03-01", "finish": "2027-04-30", "status": "Not Started", "priority": "Critical", "deliverable": "Closed CAPA package"}, {"id": "10.7", "hlpId": "HLP-10", "phase": "Certification", "title": "Book AS9100 certification audit", "activity": "Confirm certification body, scope statement, audit dates, evidence package, and participants.", "owner": "Manny/Quality", "support": "Leadership", "dependency": "10.6", "start": "2027-04-01", "finish": "2027-05-15", "status": "Not Started", "priority": "Critical", "deliverable": "Certification audit booked"}, {"id": "10.8", "hlpId": "HLP-10", "phase": "Certification", "title": "Complete certification audit and response", "activity": "Support Stage 1/Stage 2 audit, respond to findings, and submit corrective action evidence.", "owner": "Quality", "support": "All domain owners", "dependency": "10.7", "start": "2027-05-16", "finish": "2027-06-30", "status": "Not Started", "priority": "Critical", "deliverable": "AS9100 certification package"}], "edges": [["HLP-01", "HLP-02"], ["HLP-01", "HLP-03"], ["HLP-01", "HLP-04"], ["HLP-02", "HLP-05"], ["HLP-02", "HLP-07"], ["HLP-03", "HLP-05"], ["HLP-03", "HLP-06"], ["HLP-03", "HLP-07"], ["HLP-04", "HLP-06"], ["HLP-04", "HLP-07"], ["HLP-04", "HLP-08"], ["HLP-05", "HLP-08"], ["HLP-05", "HLP-10"], ["HLP-06", "HLP-07"], ["HLP-06", "HLP-08"], ["HLP-07", "HLP-08"], ["HLP-07", "HLP-09"], ["HLP-08", "HLP-09"], ["HLP-08", "HLP-10"], ["HLP-09", "HLP-10"]], "levels": {"HLP-01": 0, "HLP-02": 1, "HLP-03": 1, "HLP-04": 1, "HLP-05": 2, "HLP-06": 2, "HLP-07": 2, "HLP-08": 3, "HLP-09": 3, "HLP-10": 4}, "levelNames": ["Start", "Set Direction", "Build Controls", "Operate & Review", "Certify"], "glossary": {"IMS": {"title": "Integrated Management System", "plain": "The shared operating playbook for the company: ownership, approvals, records, metrics, and the way teams hand work to each other.", "why": "It keeps the effort practical. The goal is not only documents; it is a repeatable way of running the business."}, "AS9100": {"title": "AS9100", "plain": "The aerospace quality standard used to check whether a company can repeatedly deliver controlled, safe, traceable aerospace work.", "why": "Certification gives customers confidence that the company has disciplined processes and evidence behind them."}, "ISO 10007": {"title": "ISO 10007", "plain": "Guidance for controlling product versions, approved baselines, change approvals, and records of what changed.", "why": "This matters because satellite work needs strict control over design, software, hardware, and build records."}, "configuration": {"title": "Configuration Management", "plain": "A controlled way to know exactly which product version, document version, material, or software version is approved and in use.", "why": "It prevents teams from building, testing, or approving against the wrong version."}, "turtle": {"title": "Turtle Diagram", "plain": "A simple one-page process view showing inputs, outputs, owners, tools, methods, measures, and handoffs.", "why": "It helps a team explain how their process works before writing a formal procedure."}, "SOP": {"title": "Standard Operating Procedure", "plain": "A controlled instruction that says how a repeatable activity should be done.", "why": "It turns know-how into something trainable, auditable, and less dependent on memory."}, "swimlane": {"title": "Swimlane Flow", "plain": "A process map that shows which role or team owns each step.", "why": "It makes handoffs and bottlenecks easier to see than a long written procedure."}, "Arena": {"title": "Arena / PLM", "plain": "The formal controlled-document and product-record system.", "why": "Important approved records need revision control, approvals, and clear evidence of what is current."}, "Confluence": {"title": "Confluence How-To", "plain": "A lighter place for practical guidance, screenshots, and day-to-day instructions.", "why": "It is useful for details that change often and do not need the same release control as formal procedures."}, "KPI": {"title": "Key Performance Indicator", "plain": "A measurement that tells whether a process is healthy or needs attention.", "why": "Good KPIs help management act before problems become audit findings or delivery issues."}, "Management Review": {"title": "Management Review", "plain": "A recurring leadership meeting to review process health, risks, improvement actions, audit findings, and resources.", "why": "AS9100 expects leadership to actively run and improve the system."}, "CAPA": {"title": "Corrective Action", "plain": "A structured fix: understand the real cause, make the correction, and verify the issue does not return.", "why": "Auditors look for proof that repeated problems are being solved properly."}, "audit": {"title": "Audit Readiness", "plain": "A practical check that documents, records, owners, and evidence are ready before an external auditor reviews them.", "why": "It reduces surprise and gives the team time to close gaps."}}, "generatedOn": "2026-06-02"};
+let selectedId = DATA.hlps[0]?.id || "";
+let query = "";
+
+const byId = new Map(DATA.hlps.map((h) => [h.id, h]));
+const tasksByHlp = DATA.tasks.reduce((acc, task) => {
+  (acc[task.hlpId] ||= []).push(task);
+  return acc;
+}, {});
+Object.values(tasksByHlp).forEach((list) => list.sort((a, b) => (a.start || "").localeCompare(b.start || "") || a.id.localeCompare(b.id)));
+
+const months = buildMonths(DATA.hlps);
+const startMs = months[0].date.getTime();
+const endMs = new Date(months[months.length - 1].date.getFullYear(), months[months.length - 1].date.getMonth() + 1, 1).getTime();
+
+function buildMonths(items) {
+  const starts = items.map((x) => new Date(x.start)).filter((d) => !Number.isNaN(d.getTime()));
+  const ends = items.map((x) => new Date(x.finish)).filter((d) => !Number.isNaN(d.getTime()));
+  const min = new Date(Math.min(...starts.map((d) => d.getTime())));
+  const max = new Date(Math.max(...ends.map((d) => d.getTime())));
+  const cursor = new Date(min.getFullYear(), min.getMonth(), 1);
+  const final = new Date(max.getFullYear(), max.getMonth(), 1);
+  const out = [];
+  while (cursor <= final) {
+    out.push({ label: cursor.toLocaleDateString("en-GB", { month: "short", year: "numeric" }), date: new Date(cursor) });
+    cursor.setMonth(cursor.getMonth() + 1);
+  }
+  return out;
+}
+
+function formatDate(value) {
+  if (!value) return "TBD";
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return value;
+  return d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+}
+
+function dateShort(value) {
+  if (!value) return "TBD";
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return value;
+  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+}
+
+function statusClass(value) {
+  return String(value || "not-started").toLowerCase().replaceAll(" ", "-");
+}
+
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" }[char]));
+}
+
+function matchGlossary(text) {
+  const lower = String(text || "").toLowerCase();
+  return Object.keys(DATA.glossary).find((term) => lower.includes(term.toLowerCase()));
+}
+
+function simplify(task) {
+  const text = task.activity || task.deliverable || task.title;
+  const first = String(text).split(/[.;]/)[0].trim();
+  if (!first) return "Define the action, owner, evidence, and handoff clearly enough to execute.";
+  return first.length > 135 ? first.slice(0, 132).trim() + "..." : first;
+}
+
+function renderMetrics() {
+  const complete = DATA.hlps.filter((h) => String(h.status).toLowerCase().includes("complete")).length;
+  const inProgress = DATA.hlps.filter((h) => String(h.status).toLowerCase().includes("progress")).length;
+  document.getElementById("metrics").innerHTML = `
+    <div class="metric"><strong>${DATA.hlps.length}</strong><span>major steps</span></div>
+    <div class="metric"><strong>${DATA.tasks.length}</strong><span>LLP actions</span></div>
+    <div class="metric"><strong>${inProgress}</strong><span>in progress</span></div>
+    <div class="metric"><strong>${complete}</strong><span>complete</span></div>
+  `;
+}
+
+function renderFlow() {
+  const board = document.getElementById("flowBoard");
+  const normalizedQuery = query.trim().toLowerCase();
+  const columns = DATA.levelNames.map((name, index) => {
+    const cards = DATA.hlps
+      .filter((h) => DATA.levels[h.id] === index)
+      .map((h) => renderHlpCard(h, normalizedQuery))
+      .join("");
+    return `<div class="stage-col" data-level="${index}">
+      <div class="stage-title">${escapeHtml(name)}</div>
+      ${cards}
+    </div>`;
+  }).join("");
+  board.innerHTML = columns;
+  board.querySelectorAll(".hlp-main").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      selectedId = btn.closest(".hlp-card").dataset.id;
+      renderSelection();
+    });
+  });
+  board.querySelectorAll(".plus").forEach((btn) => {
+    btn.addEventListener("click", (event) => {
+      event.stopPropagation();
+      const card = btn.closest(".hlp-card");
+      const isOpen = card.classList.toggle("open");
+      btn.textContent = isOpen ? "-" : "+";
+      drawEdges();
+    });
+  });
+  board.querySelectorAll(".info").forEach((btn) => {
+    btn.addEventListener("click", (event) => {
+      event.stopPropagation();
+      openInfo(btn.dataset.term);
+    });
+  });
+  renderSelection();
+  requestAnimationFrame(drawEdges);
+}
+
+function renderHlpCard(h, normalizedQuery) {
+  const list = tasksByHlp[h.id] || [];
+  const haystack = [h.id, h.title, h.rationale, h.owner, h.support, h.milestone, ...list.flatMap((t) => [t.title, t.activity, t.owner])].join(" ").toLowerCase();
+  const hidden = normalizedQuery && !haystack.includes(normalizedQuery);
+  const term = matchGlossary([h.title, h.rationale, h.outputs].join(" "));
+  const llps = list.map((task, index) => renderLlp(task, index)).join("");
+  return `<article class="hlp-card${h.id === selectedId ? " selected" : ""}${hidden ? " hidden" : ""}" data-id="${h.id}">
+    <div class="hlp-main" role="button" tabindex="0">
+      <div class="card-top">
+        <span class="id">${escapeHtml(h.id)}</span>
+        <span class="status ${statusClass(h.status)}">${escapeHtml(h.status || "Not Started")}</span>
+      </div>
+      <div class="hlp-title">${escapeHtml(h.title)} ${term ? `<button class="info" data-term="${escapeHtml(term)}" title="Explain this">i</button>` : ""}</div>
+      <div class="mini"><span>${dateShort(h.start)} - ${dateShort(h.finish)}</span><span>${list.length} LLPs</span></div>
+      <div class="bar-track"><div class="bar-fill" style="width:${Math.max(0, Math.min(100, Number(h.progress) || 0))}%"></div></div>
+    </div>
+    <div class="expand-line">
+      <span class="expand-label">Break down into low-level steps</span>
+      <button class="plus" aria-label="Expand ${escapeHtml(h.id)}">+</button>
+    </div>
+    <div class="llp-list">${llps}</div>
+  </article>`;
+}
+
+function renderLlp(task, index) {
+  const term = matchGlossary([task.title, task.activity, task.deliverable].join(" "));
+  return `<div class="llp">
+    <div class="llp-index">${index + 1}</div>
+    <div>
+      <strong>${escapeHtml(task.title)}</strong>
+      <span>${escapeHtml(simplify(task))}</span>
+      <span>${dateShort(task.start)} - ${dateShort(task.finish)} | ${escapeHtml(task.owner || "Owner TBD")}</span>
+    </div>
+    ${term ? `<button class="info" data-term="${escapeHtml(term)}" title="Explain this">i</button>` : ""}
+  </div>`;
+}
+
+function renderSelection() {
+  document.querySelectorAll(".hlp-card").forEach((card) => card.classList.toggle("selected", card.dataset.id === selectedId));
+  const h = byId.get(selectedId) || DATA.hlps[0];
+  if (!h) return;
+  const next = DATA.edges.filter(([from]) => from === h.id).map(([, to]) => byId.get(to)).filter(Boolean);
+  const prev = DATA.edges.filter(([, to]) => to === h.id).map(([from]) => byId.get(from)).filter(Boolean);
+  const term = matchGlossary([h.title, h.rationale, h.outputs].join(" "));
+  document.getElementById("side").innerHTML = `<div class="side-body">
+    <div class="eyebrow">${escapeHtml(h.id)} | Major Step</div>
+    <h2>${escapeHtml(h.title)} ${term ? `<button class="info" data-term="${escapeHtml(term)}" title="Explain this">i</button>` : ""}</h2>
+    <p>${escapeHtml(h.rationale)}</p>
+    <dl>
+      <dt>Owner</dt><dd>${escapeHtml(h.owner || "TBD")}</dd>
+      <dt>Support</dt><dd>${escapeHtml(h.support || "TBD")}</dd>
+      <dt>Timing</dt><dd>${formatDate(h.start)} to ${formatDate(h.finish)}</dd>
+      <dt>Milestone</dt><dd>${escapeHtml(h.milestone || "TBD")}</dd>
+      <dt>Output</dt><dd>${escapeHtml(h.outputs || "TBD")}</dd>
+    </dl>
+    <div class="next-box">
+      <h3>Must Be Ready Before</h3>
+      <ol class="next-list">${next.length ? next.map((n) => `<li>${escapeHtml(n.id)}: ${escapeHtml(n.title)}</li>`).join("") : "<li>Final readiness step</li>"}</ol>
+    </div>
+    <div class="next-box">
+      <h3>Depends On</h3>
+      <ol class="next-list">${prev.length ? prev.map((n) => `<li>${escapeHtml(n.id)}: ${escapeHtml(n.title)}</li>`).join("") : "<li>Project starting point</li>"}</ol>
+    </div>
+  </div>`;
+  document.querySelectorAll("#side .info").forEach((btn) => btn.addEventListener("click", () => openInfo(btn.dataset.term)));
+}
+
+function drawEdges() {
+  const svg = document.getElementById("edgeLayer");
+  const wrap = document.getElementById("flowWrap");
+  const board = document.getElementById("flowBoard");
+  const width = Math.max(board.scrollWidth, wrap.clientWidth);
+  const height = Math.max(board.scrollHeight + 36, wrap.clientHeight);
+  svg.setAttribute("width", width);
+  svg.setAttribute("height", height);
+  svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+  const defs = `<defs><marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L0,6 L9,3 z" fill="#28617d"/></marker></defs>`;
+  const wrapRect = wrap.getBoundingClientRect();
+  const paths = DATA.edges.map(([from, to]) => {
+    const a = document.querySelector(`.hlp-card[data-id="${from}"]:not(.hidden)`);
+    const b = document.querySelector(`.hlp-card[data-id="${to}"]:not(.hidden)`);
+    if (!a || !b) return "";
+    const ar = a.getBoundingClientRect();
+    const br = b.getBoundingClientRect();
+    const x1 = ar.right - wrapRect.left + wrap.scrollLeft;
+    const y1 = ar.top + ar.height / 2 - wrapRect.top + wrap.scrollTop;
+    const x2 = br.left - wrapRect.left + wrap.scrollLeft;
+    const y2 = br.top + br.height / 2 - wrapRect.top + wrap.scrollTop;
+    const mid = Math.max(24, (x2 - x1) / 2);
+    return `<path d="M ${x1} ${y1} C ${x1 + mid} ${y1}, ${x2 - mid} ${y2}, ${x2 - 8} ${y2}" stroke="#28617d" stroke-width="2" fill="none" opacity=".48" marker-end="url(#arrow)"/>`;
+  }).join("");
+  svg.innerHTML = defs + paths;
+}
+
+function renderTimeline() {
+  const el = document.getElementById("timeline");
+  el.style.setProperty("--month-count", months.length);
+  const monthRow = `<div class="scale"><span></span>${months.map((m) => `<div>${m.label}</div>`).join("")}</div>`;
+  const rows = DATA.hlps.map((h) => {
+    const s = new Date(h.start).getTime();
+    const f = new Date(h.finish).getTime();
+    const left = Math.max(0, Math.min(100, ((s - startMs) / (endMs - startMs)) * 100));
+    const right = Math.max(left + 1, Math.min(100, ((f - startMs) / (endMs - startMs)) * 100));
+    return `<div class="time-line">
+      <div class="time-label">${escapeHtml(h.id)} ${escapeHtml(h.title)}</div>
+      <div class="time-lane"><div class="time-bar" style="left:${left}%; width:${right - left}%; background:${h.id === selectedId ? "var(--teal)" : "var(--blue)"}"></div></div>
+    </div>`;
+  }).join("");
+  el.innerHTML = monthRow + rows;
+}
+
+function openInfo(term) {
+  const item = DATA.glossary[term];
+  if (!item) return;
+  document.getElementById("modalTitle").textContent = item.title;
+  document.getElementById("modalBody").innerHTML = `<p><strong>In simple words:</strong> ${escapeHtml(item.plain)}</p><p><strong>Why it matters:</strong> ${escapeHtml(item.why)}</p>`;
+  document.getElementById("modal").classList.add("open");
+  document.getElementById("modal").setAttribute("aria-hidden", "false");
+}
+
+function closeInfo() {
+  document.getElementById("modal").classList.remove("open");
+  document.getElementById("modal").setAttribute("aria-hidden", "true");
+}
+
+document.getElementById("search").addEventListener("input", (event) => {
+  query = event.target.value;
+  renderFlow();
+});
+document.getElementById("expandAll").addEventListener("click", () => {
+  document.querySelectorAll(".hlp-card:not(.hidden)").forEach((card) => {
+    card.classList.add("open");
+    const btn = card.querySelector(".plus");
+    if (btn) btn.textContent = "-";
+  });
+  drawEdges();
+});
+document.getElementById("collapseAll").addEventListener("click", () => {
+  document.querySelectorAll(".hlp-card").forEach((card) => {
+    card.classList.remove("open");
+    const btn = card.querySelector(".plus");
+    if (btn) btn.textContent = "+";
+  });
+  drawEdges();
+});
+document.getElementById("closeModal").addEventListener("click", closeInfo);
+document.getElementById("modal").addEventListener("click", (event) => {
+  if (event.target.id === "modal") closeInfo();
+});
+window.addEventListener("resize", drawEdges);
+
+renderMetrics();
+renderFlow();
+renderTimeline();
+</script>
+</body>
+</html>
